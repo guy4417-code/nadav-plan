@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>תכנית פיתוח · נדב · צוות גיא</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;900&display=swap');
+
+:root {
+  --bg: #f7f5f0;
+  --white: #ffffff;
+  --ink: #1a1612;
+  --ink2: #4a4440;
+  --muted: #9a9088;
+  --border: #e2ddd8;
+  --gold: #c8963a;
+  --gold-light: #f5e9d5;
+  --red: #c0392b;
+  --red-light: #fdecea;
+  --green: #1e7d5c;
+  --green-light: #e3f5ee;
+  --blue: #2563a8;
+  --blue-light: #e8f0fb;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--ink); padding: 0; line-height: 1.6; min-height: 100vh; }
+
+/* LOCK */
+#lock-screen {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--ink);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 40px 24px;
+}
+.lock-logo { font-size: 48px; margin-bottom: 16px; }
+.lock-title { font-size: 26px; font-weight: 900; color: #fff; margin-bottom: 6px; text-align: center; }
+.lock-sub { font-size: 14px; color: var(--gold); font-weight: 700; text-align: center; margin-bottom: 36px; line-height: 1.5; }
+.pin-dots { display: flex; gap: 16px; margin-bottom: 32px; }
+.pin-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); transition: all 0.2s; }
+.pin-dot.filled { background: var(--gold); border-color: var(--gold); }
+.pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 280px; }
+.pin-btn { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 18px; font-size: 22px; font-weight: 700; color: #fff; cursor: pointer; font-family: 'Heebo', sans-serif; transition: all 0.15s; text-align: center; }
+.pin-btn:active { background: var(--gold); transform: scale(0.95); }
+.pin-btn.del { font-size: 18px; color: var(--muted); }
+.pin-error { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 16px; opacity: 0; transition: opacity 0.3s; height: 20px; }
+.pin-error.show { opacity: 1; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+.shake { animation: shake 0.4s ease; }
+
+/* SYNC INDICATOR */
+#sync-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 8px 16px; font-size: 12px; font-weight: 700;
+  text-align: center; display: none; transition: all 0.3s;
+}
+#sync-bar.saving { background: var(--gold); color: white; display: block; }
+#sync-bar.saved  { background: var(--green); color: white; display: block; }
+#sync-bar.error  { background: var(--red); color: white; display: block; }
+
+/* MAIN */
+#main { display: none; padding: 56px 16px 60px; max-width: 880px; margin: 0 auto; }
+
+/* HEADER */
+.header { background: var(--ink); color: #fff; border-radius: 20px; padding: 32px 28px; margin-bottom: 24px; position: relative; overflow: hidden; }
+.header::after { content: 'נדב'; position: absolute; left: -10px; bottom: -30px; font-size: 130px; font-weight: 900; color: rgba(255,255,255,0.04); letter-spacing: -6px; line-height: 1; user-select: none; }
+.header-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+.header h1 { font-size: 26px; font-weight: 900; margin-bottom: 4px; }
+.header-sub { color: rgba(255,255,255,0.5); font-size: 13px; }
+.header-dates { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.date-chip { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 30px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.8); }
+.date-chip span { color: var(--gold); }
+
+.section-label { font-size: 10px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; margin-top: 32px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+/* BENCHMARK */
+.bench-row { display: flex; flex-direction: column; gap: 12px; }
+.bench-card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px; }
+.bench-metric { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.bench-compare { display: flex; gap: 12px; margin-bottom: 12px; }
+.bench-val-block { flex: 1; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.bench-val-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.bench-val-num { font-size: 22px; font-weight: 900; }
+.bench-val-num.team { color: var(--green); }
+.bench-val-num.nadav { color: var(--red); }
+.progress-track { background: var(--border); border-radius: 4px; height: 5px; overflow: hidden; margin-bottom: 6px; }
+.progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+.bench-stats { display: flex; justify-content: space-between; align-items: center; }
+.bench-pct { font-size: 13px; font-weight: 700; color: var(--ink); }
+.bench-gap { font-size: 11px; color: var(--muted); }
+.edit-btn { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; padding: 5px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; font-family: 'Heebo', sans-serif; }
+.inline-edit { display: none; margin-top: 10px; }
+.inline-edit.show { display: block; }
+.edit-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.edit-row label { font-size: 11px; color: var(--muted); width: 90px; flex-shrink: 0; }
+.edit-input { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: 'Heebo', sans-serif; background: var(--white); color: var(--ink); }
+.edit-input:focus { outline: 2px solid var(--gold); border-color: transparent; }
+.edit-apply { width: 100%; padding: 8px; border-radius: 8px; background: var(--ink); color: #fff; border: none; font-family: 'Heebo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+
+/* DIAGNOSIS */
+.diag-strip { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.diag-item { display: flex; gap: 12px; align-items: flex-start; }
+.diag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.diag-dot.r { background: var(--red); }
+.diag-dot.g { background: var(--gold); }
+.diag-text { font-size: 13px; color: var(--ink2); line-height: 1.6; }
+.diag-text strong { color: var(--ink); display: block; margin-bottom: 2px; }
+
+/* TARGET CARDS */
+.target-cards { display: flex; flex-direction: column; gap: 12px; }
+.target-card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.target-card-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.tc-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.tc-now { background: var(--border); color: var(--ink2); }
+.tc-mid { background: var(--gold-light); color: var(--gold); }
+.tc-end { background: var(--green-light); color: var(--green); }
+.tc-date { font-size: 13px; font-weight: 700; }
+.tc-date-sub { font-size: 11px; color: var(--muted); }
+.target-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tc-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg); border-radius: 10px; }
+.tc-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tc-val { font-size: 16px; font-weight: 900; }
+.tc-val.now { color: var(--red); }
+.tc-val.mid { color: var(--gold); }
+.tc-val.end { color: var(--green); }
+.tc-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+/* PHASES */
+.phase-block { background: var(--white); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+.phase-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; cursor: pointer; user-select: none; }
+.phase-head:hover { background: #faf9f7; }
+.phase-num-badge { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; flex-shrink: 0; }
+.pb1 { background: var(--red-light); color: var(--red); }
+.pb2 { background: var(--green-light); color: var(--green); }
+.phase-head-text { flex: 1; }
+.phase-head-title { font-size: 15px; font-weight: 800; }
+.phase-head-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.phase-chevron { color: var(--muted); font-size: 18px; transition: transform 0.25s; }
+.phase-block.open .phase-chevron { transform: rotate(180deg); }
+.phase-body { display: none; padding: 0 18px 20px; border-top: 1px solid var(--border); }
+.phase-block.open .phase-body { display: block; }
+.action-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.action-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.action-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.action-icon { font-size: 18px; }
+.action-title { font-size: 14px; font-weight: 700; }
+.action-body { font-size: 13px; color: var(--ink2); line-height: 1.6; }
+.action-body em { color: var(--ink); font-style: normal; font-weight: 600; }
+.objection-box { background: var(--gold-light); border: 1px solid rgba(200,150,58,0.3); border-radius: 12px; padding: 16px; margin-top: 12px; }
+.obj-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+.obj-body { font-size: 13px; color: var(--ink2); line-height: 1.7; }
+
+/* SHARED: outer blocks */
+.block-outer { background: var(--white); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+.block-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.block-head-left { }
+.block-head-title { font-size: 15px; font-weight: 800; }
+.block-head-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.add-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; background: var(--ink); color: #fff; border: none; border-radius: 20px; font-family: 'Heebo', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.add-btn:active { background: var(--gold); }
+
+/* FORM */
+.new-entry-form { display: none; padding: 16px 18px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.new-entry-form.show { display: block; }
+.nef-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.form-label { font-size: 12px; color: var(--ink2); font-weight: 600; }
+.form-field { border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: 'Heebo', sans-serif; background: var(--white); color: var(--ink); width: 100%; }
+.form-field:focus { outline: 2px solid var(--gold); border-color: transparent; }
+.form-btns { display: flex; gap: 8px; margin-top: 4px; }
+.btn-save { flex: 1; padding: 10px; border-radius: 10px; background: var(--green); color: #fff; border: none; font-family: 'Heebo', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-cancel { padding: 10px 18px; border-radius: 10px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); font-family: 'Heebo', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ENTRIES */
+.entries-list { padding: 0 18px; }
+.entry-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+.entry-item:last-child { border-bottom: none; }
+.entry-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.entry-week { font-size: 13px; font-weight: 700; }
+.entry-date { font-size: 11px; color: var(--muted); }
+.entry-agent { font-size: 12px; color: var(--blue); font-weight: 600; margin-bottom: 4px; }
+.entry-rows { display: flex; flex-direction: column; gap: 4px; }
+.entry-row { font-size: 12px; color: var(--ink2); }
+.entry-row span { color: var(--muted); }
+.del-btn { background: var(--red-light); color: var(--red); border: none; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: 'Heebo', sans-serif; white-space: nowrap; }
+.empty-state { padding: 20px 18px; font-size: 13px; color: var(--muted); }
+
+/* POLICY */
+.policy-item { border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; align-items: center; gap: 10px; }
+.policy-item:last-child { border-bottom: none; }
+.policy-num { font-size: 13px; font-weight: 700; flex: 1; }
+.policy-phone { font-size: 12px; color: var(--muted); }
+.policy-date-tag { font-size: 10px; color: var(--blue); background: var(--blue-light); padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+
+/* CHECKLIST */
+.checklist-section { background: var(--white); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+.cl-phase-head { padding: 14px 18px; font-size: 14px; font-weight: 800; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.cl-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.cl-open { background: var(--red-light); color: var(--red); }
+.cl-mid  { background: var(--gold-light); color: var(--gold); }
+.cl-end  { background: var(--green-light); color: var(--green); }
+.checklist-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--border); }
+.checklist-item:last-child { border-bottom: none; }
+.cbox { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); flex-shrink: 0; cursor: pointer; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; background: var(--white); }
+.cbox.done { background: var(--green); border-color: var(--green); }
+.cbox.done::after { content: '✓'; font-size: 12px; font-weight: 900; color: white; }
+.ctext { flex: 1; }
+.ctext strong { font-size: 13px; display: block; margin-bottom: 2px; }
+.ctext span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ctag { white-space: nowrap; align-self: center; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; background: var(--blue-light); color: var(--blue); }
+
+/* RHYTHM */
+.rhythm-cards { display: flex; flex-direction: column; gap: 10px; }
+.rhythm-card { background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.rhythm-freq { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+.rhythm-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+.rhythm-body { font-size: 12px; color: var(--ink2); line-height: 1.6; }
+
+.footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* loading spinner */
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-left: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lock-screen">
+  <div class="lock-logo">🔐</div>
+  <div class="lock-title">תכנית הפיתוח של נדב</div>
+  <div class="lock-sub">27/7 · בלי לעצור · 0 תירוצים<br>הזן קוד כדי להמשיך</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+    <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+  </div>
+  <div class="pin-grid">
+    <button class="pin-btn" onclick="pinPress('1')">1</button>
+    <button class="pin-btn" onclick="pinPress('2')">2</button>
+    <button class="pin-btn" onclick="pinPress('3')">3</button>
+    <button class="pin-btn" onclick="pinPress('4')">4</button>
+    <button class="pin-btn" onclick="pinPress('5')">5</button>
+    <button class="pin-btn" onclick="pinPress('6')">6</button>
+    <button class="pin-btn" onclick="pinPress('7')">7</button>
+    <button class="pin-btn" onclick="pinPress('8')">8</button>
+    <button class="pin-btn" onclick="pinPress('9')">9</button>
+    <button class="pin-btn del" onclick="pinDel()">⌫</button>
+    <button class="pin-btn" onclick="pinPress('0')">0</button>
+    <button class="pin-btn del" onclick="pinClear()">✕</button>
+  </div>
+  <div class="pin-error" id="pin-error">קוד שגוי — נסה שוב 💪</div>
+</div>
+
+<!-- SYNC BAR -->
+<div id="sync-bar"></div>
+
+<!-- MAIN -->
+<div id="main">
+
+<div class="header">
+  <div class="header-eyebrow">תכנית פיתוח אישית · צוות גיא</div>
+  <h1>נדב — הזמן לטפס 🚀</h1>
+  <div class="header-sub">60 יום · ממוקד, מדיד, ברור — זה עליך</div>
+  <div class="header-dates">
+    <div class="date-chip">🗓️ התחלה: <span>11.5.25</span></div>
+    <div class="date-chip">📍 ביניים: <span>10.6.25</span></div>
+    <div class="date-chip">🏁 סיום: <span>10.7.25</span></div>
+  </div>
+</div>
+
+<!-- BENCHMARK -->
+<div class="section-label">📊 איפה אתה עומד היום</div>
+<div class="bench-row">
+  <div class="bench-card">
+    <div class="bench-metric">פוליסות / משמרת</div>
+    <div class="bench-compare">
+      <div class="bench-val-block"><div class="bench-val-label">אתה</div><div class="bench-val-num nadav" id="b-pol-nadav">16.9</div></div>
+      <div class="bench-val-block"><div class="bench-val-label">ממוצע מוקד</div><div class="bench-val-num team" id="b-pol-team">22.57</div></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="bar-pol" style="width:0%"></div></div>
+    <div class="bench-stats"><div class="bench-pct" id="pct-pol">—</div><div class="bench-gap" id="gap-pol">—</div></div>
+    <button class="edit-btn" onclick="toggleEdit('pol')">✏️ עדכן</button>
+    <div class="inline-edit" id="edit-pol">
+      <div class="edit-row"><label>אתה</label><input class="edit-input" id="in-pol-nadav" type="number" step="0.1"></div>
+      <div class="edit-row"><label>ממוצע מוקד</label><input class="edit-input" id="in-pol-team" type="number" step="0.1"></div>
+      <button class="edit-apply" onclick="applyEdit('pol')">עדכן ושמור</button>
+    </div>
+  </div>
+  <div class="bench-card">
+    <div class="bench-metric">ריידר + חיתום / משמרת</div>
+    <div class="bench-compare">
+      <div class="bench-val-block"><div class="bench-val-label">אתה</div><div class="bench-val-num nadav" id="b-rid-nadav">$1,095</div></div>
+      <div class="bench-val-block"><div class="bench-val-label">ממוצע מוקד</div><div class="bench-val-num team" id="b-rid-team">$2,111</div></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="bar-rid" style="width:0%"></div></div>
+    <div class="bench-stats"><div class="bench-pct" id="pct-rid">—</div><div class="bench-gap" id="gap-rid">—</div></div>
+    <button class="edit-btn" onclick="toggleEdit('rid')">✏️ עדכן</button>
+    <div class="inline-edit" id="edit-rid">
+      <div class="edit-row"><label>אתה ($)</label><input class="edit-input" id="in-rid-nadav" type="number" step="1"></div>
+      <div class="edit-row"><label>ממוצע ($)</label><input class="edit-input" id="in-rid-team" type="number" step="1"></div>
+      <button class="edit-apply" onclick="applyEdit('rid')">עדכן ושמור</button>
+    </div>
+  </div>
+  <div class="bench-card">
+    <div class="bench-metric">אחוז סגירה</div>
+    <div class="bench-compare">
+      <div class="bench-val-block"><div class="bench-val-label">אתה</div><div class="bench-val-num nadav" id="b-cls-nadav">68%</div></div>
+      <div class="bench-val-block"><div class="bench-val-label">ממוצע מוקד</div><div class="bench-val-num team" id="b-cls-team">79%</div></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="bar-cls" style="width:0%"></div></div>
+    <div class="bench-stats"><div class="bench-pct" id="pct-cls">—</div><div class="bench-gap" id="gap-cls">—</div></div>
+    <button class="edit-btn" onclick="toggleEdit('cls')">✏️ עדכן</button>
+    <div class="inline-edit" id="edit-cls">
+      <div class="edit-row"><label>אתה (%)</label><input class="edit-input" id="in-cls-nadav" type="number" step="0.1"></div>
+      <div class="edit-row"><label>ממוצע (%)</label><input class="edit-input" id="in-cls-team" type="number" step="0.1"></div>
+      <button class="edit-apply" onclick="applyEdit('cls')">עדכן ושמור</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIAGNOSIS -->
+<div class="section-label">🔍 מה עומד מאחורי המספרים</div>
+<div class="diag-strip">
+  <div class="diag-item"><div class="diag-dot r"></div><div class="diag-text"><strong>הצעות שלא נסגרות</strong>אחוז הסגירה שלך עומד על 68% לעומת 79% ממוצע המוקד. אתה מגיע ללקוח, פותח הצעה — ומאבד אותו. הבעיה היא בסיום השיחה ובפולאו-אפ שאחריה.</div></div>
+  <div class="diag-item"><div class="diag-dot g"></div><div class="diag-text"><strong>ריידר וחיתום נמוכים</strong>אתה מוכר את הבסיס ולא מרחיב. שדרוג הצעה אחת ביום יכול לשנות את התמונה תוך שבועות — ואתה זה שמחליט אם זה קורה.</div></div>
+</div>
+
+<!-- TARGET CARDS -->
+<div class="section-label">🎯 יעדים ברורים — 60 יום</div>
+<div class="target-cards">
+  <div class="target-card">
+    <div class="target-card-head"><span class="tc-badge tc-now">היום</span><div><div class="tc-date">11.5.25</div><div class="tc-date-sub">נקודת פתיחה</div></div></div>
+    <div class="target-card-body">
+      <div class="tc-row"><span class="tc-label">פוליסות / משמרת</span><span class="tc-val now">16.9</span></div>
+      <div class="tc-row"><span class="tc-label">ריידר + חיתום</span><span class="tc-val now">$1,095</span></div>
+      <div class="tc-row"><span class="tc-label">אחוז סגירה</span><span class="tc-val now">68%</span></div>
+    </div>
+  </div>
+  <div class="target-card">
+    <div class="target-card-head"><span class="tc-badge tc-mid">שלב א׳</span><div><div class="tc-date">10.6.25</div><div class="tc-date-sub">30 יום · נקודת ביניים</div></div></div>
+    <div class="target-card-body">
+      <div class="tc-row"><div><div class="tc-label">פוליסות / משמרת</div><div class="tc-sub">+15% מהיום</div></div><span class="tc-val mid">19–20</span></div>
+      <div class="tc-row"><div><div class="tc-label">ריידר + חיתום</div><div class="tc-sub">+28% — מתחיל להציע ריידר</div></div><span class="tc-val mid">$1,400</span></div>
+      <div class="tc-row"><div><div class="tc-label">אחוז סגירה</div><div class="tc-sub">+4 נק׳ — פולאו-אפ עקבי</div></div><span class="tc-val mid">72%</span></div>
+    </div>
+  </div>
+  <div class="target-card">
+    <div class="target-card-head"><span class="tc-badge tc-end">שלב ב׳</span><div><div class="tc-date">10.7.25</div><div class="tc-date-sub">60 יום · יעד סופי</div></div></div>
+    <div class="target-card-body">
+      <div class="tc-row"><div><div class="tc-label">פוליסות / משמרת</div><div class="tc-sub">ממוצע המוקד ומעלה</div></div><span class="tc-val end">22–23</span></div>
+      <div class="tc-row"><div><div class="tc-label">ריידר + חיתום</div><div class="tc-sub">ריידר קבוע בכל שיחה</div></div><span class="tc-val end">$1,900</span></div>
+      <div class="tc-row"><div><div class="tc-label">אחוז סגירה</div><div class="tc-sub">סגירה + פולאו-אפ מגובש</div></div><span class="tc-val end">76–78%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 1 -->
+<div class="section-label">📋 תכנית עבודה</div>
+<div class="phase-block open">
+  <div class="phase-head" onclick="this.parentElement.classList.toggle('open')">
+    <div class="phase-num-badge pb1">א</div>
+    <div class="phase-head-text"><div class="phase-head-title">שלב א׳ — בנייה ולמידה</div><div class="phase-head-sub">11.5.25 – 10.6.25 · 30 יום</div></div>
+    <div class="phase-chevron">▾</div>
+  </div>
+  <div class="phase-body">
+    <div class="action-list">
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">🎙️</div><div class="action-title">שיחה טובה + שיחה לא טובה</div></div><div class="action-body">פעם בחודש אתה שולח לגיא <em>שתי שיחות</em> — אחת שסגרת בקלות ואחת שנתקעת בה. יושבים יחד, מנתחים, מסיקים מסקנות.</div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">💬</div><div class="action-title">סיום שיחה נכון</div></div><div class="action-body">כל שיחה שלא נסגרת מיד — מסתיימת בהתחייבות ברורה: <em>"אני חוזר אליך ביום X בשעה Y."</em> אתה שולט בהמשך.</div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">🔁</div><div class="action-title">פולאו-אפ אחרי כל הצעה</div></div><div class="action-body">כל הצעת מחיר פתוחה → פולאו-אפ תוך 24 שעות. <em>אם הלקוח חוזר — הוא חוזר רק אליך.</em></div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">🚧</div><div class="action-title">התנגדות מחיר — תשובה ברורה</div></div><div class="action-body">אתה מגיע למשוב החודשי עם <em>3 דוגמאות לשיחות</em> שהמחיר עלה — מה אמרת, מה קרה.</div></div>
+    </div>
+    <div class="objection-box">
+      <div class="obj-title">⚠️ ההתנגדות שתפגוש הכי הרבה — מחיר</div>
+      <div class="obj-body">אנחנו יקרים יותר מהשוק — וזה לא בעיה, זה יתרון שצריך למכור נכון. אל תתנצל על המחיר. <strong>עגן את הערך.</strong><br><br>דוגמה: <em>"אתה צודק, אנחנו לא הזולים. אבל [ערך ספציפי] — וזה בדיוק מה שמגן עליך כשזה קורה באמת."</em></div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 2 -->
+<div class="phase-block">
+  <div class="phase-head" onclick="this.parentElement.classList.toggle('open')">
+    <div class="phase-num-badge pb2">ב</div>
+    <div class="phase-head-text"><div class="phase-head-title">שלב ב׳ — מיקסום וקיבוע</div><div class="phase-head-sub">11.6.25 – 10.7.25 · 30 יום</div></div>
+    <div class="phase-chevron">▾</div>
+  </div>
+  <div class="phase-body">
+    <div class="action-list">
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">💰</div><div class="action-title">ריידר בכל שיחה — ברירת מחדל</div></div><div class="action-body">לא "לנסות להציע ריידר" — <em>כל שיחה מגיעה לנקודה הזו.</em> הלקוח אומר לא — בסדר. אבל ההצעה חייבת לצאת ממך.</div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">📈</div><div class="action-title">מעקב עצמי שבועי</div></div><div class="action-body">אתה מנהל מעקב אישי — פוליסות, ריידר+חיתום, אחוז סגירה. <em>אחריות עצמית היא מה שיוביל אותך קדימה.</em></div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">🔒</div><div class="action-title">לקוח שחוזר — חוזר אליך</div></div><div class="action-body">הסיום הטוב שבנית בשלב א׳ עובד בשבילך עכשיו. <em>כל לקוח שחוזר להשלים — חוזר רק אליך.</em></div></div>
+      <div class="action-card"><div class="action-card-top"><div class="action-icon">🎙️</div><div class="action-title">משוב חודשי — שיחה שנייה</div></div><div class="action-body">שוב שתי שיחות — ומשווים לחודש הקודם. <em>הכי חזק: לשמוע בעצמך את ההתקדמות.</em></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LISTENER LOG -->
+<div class="section-label">👂 האזנה לנציג ותיק — יומן שבועי</div>
+<div class="block-outer">
+  <div class="block-head">
+    <div class="block-head-left"><div class="block-head-title">דוחות האזנה</div><div class="block-head-sub">שעתיים בשבוע עם נציג שבחרת</div></div>
+    <button class="add-btn" onclick="toggleForm('listener-form')">+ שבוע חדש</button>
+  </div>
+  <div class="new-entry-form" id="listener-form">
+    <div class="nef-title">📝 שבוע חדש</div>
+    <div class="form-row"><label class="form-label">תאריך</label><input class="form-field" id="lf-date" type="date"></div>
+    <div class="form-row"><label class="form-label">שם הנציג</label><input class="form-field" id="lf-agent" type="text" placeholder="מי בחרת השבוע?"></div>
+    <div class="form-row"><label class="form-label">דבר אחד שלמדת</label><input class="form-field" id="lf-learned" type="text" placeholder="טכניקה / ניסוח / גישה..."></div>
+    <div class="form-row"><label class="form-label">מה תיישם מחר?</label><input class="form-field" id="lf-action" type="text" placeholder="פעולה אחת ספציפית..."></div>
+    <div class="form-btns">
+      <button class="btn-save" onclick="saveListener()">שמור</button>
+      <button class="btn-cancel" onclick="toggleForm('listener-form')">ביטול</button>
+    </div>
+  </div>
+  <div class="entries-list" id="listener-list"></div>
+</div>
+
+<!-- POLICY TRACKER -->
+<div class="section-label">📋 מעקב פוליסות לקשב</div>
+<div class="block-outer">
+  <div class="block-head">
+    <div class="block-head-left"><div class="block-head-title">פוליסות למעקב</div><div class="block-head-sub">מספר פוליסה / טלפון לקוח</div></div>
+    <button class="add-btn" onclick="toggleForm('policy-form')">+ הוסף</button>
+  </div>
+  <div class="new-entry-form" id="policy-form">
+    <div class="nef-title">📎 פוליסה חדשה</div>
+    <div class="form-row"><label class="form-label">מספר פוליסה</label><input class="form-field" id="pf-num" type="text" placeholder="מס׳ פוליסה..."></div>
+    <div class="form-row"><label class="form-label">טלפון לקוח</label><input class="form-field" id="pf-phone" type="tel" placeholder="05X-XXXXXXX"></div>
+    <div class="form-row"><label class="form-label">הערה</label><input class="form-field" id="pf-note" type="text" placeholder="הערה אופציונלית..."></div>
+    <div class="form-btns">
+      <button class="btn-save" onclick="savePolicy()">שמור</button>
+      <button class="btn-cancel" onclick="toggleForm('policy-form')">ביטול</button>
+    </div>
+  </div>
+  <div id="policy-list"></div>
+</div>
+
+<!-- CHECKLISTS -->
+<div class="section-label">✅ צ׳קליסט — פתיחה · ביניים · סיום</div>
+<div class="checklist-section">
+  <div class="cl-phase-head"><span class="cl-badge cl-open">פתיחה</span> שבוע ראשון — 11.5.25</div>
+  <div class="checklist-item"><div class="cbox" id="ck-open1" onclick="toggleCheck('open1')"></div><div class="ctext"><strong>שיחת כניסה עם נדב</strong><span>הצג את הנתונים בשקיפות, עבור על התכנית יחד, קבל ממנו התחייבות.</span></div><div class="ctag">גיא</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-open2" onclick="toggleCheck('open2')"></div><div class="ctext"><strong>בחירת נציג ותיק לאזנה</strong><span>נדב בוחר בעצמו את הנציג, מתאם שעתיים עד סוף שבוע 1.</span></div><div class="ctag">נדב</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-open3" onclick="toggleCheck('open3')"></div><div class="ctext"><strong>הבנת נוהל פולאו-אפ</strong><span>נדב יודע בדיוק מה הוא עושה אחרי כל הצעת מחיר פתוחה.</span></div><div class="ctag">נדב</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-open4" onclick="toggleCheck('open4')"></div><div class="ctext"><strong>קביעת מדדי בסיס</strong><span>גיא מזין את נתוני הפתיחה של נדב במסמך.</span></div><div class="ctag">גיא</div></div>
+</div>
+<div class="checklist-section">
+  <div class="cl-phase-head"><span class="cl-badge cl-mid">ביניים</span> נקודת אמצע — 10.6.25</div>
+  <div class="checklist-item"><div class="cbox" id="ck-mid1" onclick="toggleCheck('mid1')"></div><div class="ctext"><strong>משוב + מקשוב חודשי ראשון</strong><span>נדב שלח שיחה טובה + לא טובה. יושבים מנתחים.</span></div><div class="ctag">שניהם</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-mid2" onclick="toggleCheck('mid2')"></div><div class="ctext"><strong>בדיקת יעדי שלב א׳</strong><span>הגיע ל-19–20 פוליסות ו-$1,400 ריידר+חיתום? 72% סגירה?</span></div><div class="ctag">גיא</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-mid3" onclick="toggleCheck('mid3')"></div><div class="ctext"><strong>3 דוגמאות להתנגדות מחיר</strong><span>נדב מציג מה אמר, מה קרה — מנתחים יחד.</span></div><div class="ctag">נדב</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-mid4" onclick="toggleCheck('mid4')"></div><div class="ctext"><strong>עדכון יעדים אם צריך</strong><span>על בסיס ביצועים בפועל — מתאימים את שלב ב׳.</span></div><div class="ctag">גיא</div></div>
+</div>
+<div class="checklist-section">
+  <div class="cl-phase-head"><span class="cl-badge cl-end">סיום</span> יעד סופי — 10.7.25</div>
+  <div class="checklist-item"><div class="cbox" id="ck-end1" onclick="toggleCheck('end1')"></div><div class="ctext"><strong>משוב + מקשוב חודשי שני</strong><span>משווים לחודש הקודם — מה השתנה? בסיום? בטון? בנחישות?</span></div><div class="ctag">שניהם</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-end2" onclick="toggleCheck('end2')"></div><div class="ctext"><strong>בדיקת יעדי שלב ב׳</strong><span>22–23 פוליסות? $1,900 ריידר+חיתום? 76–78% סגירה?</span></div><div class="ctag">גיא</div></div>
+  <div class="checklist-item"><div class="cbox" id="ck-end3" onclick="toggleCheck('end3')"></div><div class="ctext"><strong>שיחת סיכום וצעד הבא</strong><span>איפה נדב עומד? מה התכנית לחודשים הבאים?</span></div><div class="ctag">שניהם</div></div>
+</div>
+
+<!-- RHYTHM -->
+<div class="section-label">🗓️ קצב מעקב — גיא</div>
+<div class="rhythm-cards">
+  <div class="rhythm-card"><div class="rhythm-freq">שבועי</div><div class="rhythm-title">בדיקת מדדים</div><div class="rhythm-body">5 דקות — פוליסות, ריידר+חיתום, אחוז סגירה. לא שיחה ארוכה. רק לראות שהכיוון נכון.</div></div>
+  <div class="rhythm-card"><div class="rhythm-freq">חודשי</div><div class="rhythm-title">משוב + מקשוב</div><div class="rhythm-body">2 שיחות ששלח נדב — טובה ולא טובה. ניתוח, פידבק ספציפי, תובנה אחת לשבוע הבא.</div></div>
+  <div class="rhythm-card"><div class="rhythm-freq">יום 30</div><div class="rhythm-title">נקודת ביניים</div><div class="rhythm-body">הגיע ל-19–20 פוליסות ו-$1,400? אם כן — קדימה. אם לא — שיחה כנה על מה משנים.</div></div>
+</div>
+
+<div class="footer">תכנית פיתוח אישית · נדב · צוות גיא · 11.5.25–10.7.25</div>
+</div><!-- /main -->
+
+<script>
+// ═══ CONFIG ══════════════════════════════════════════
+const SUPA_URL = 'https://trclxtoznnusjgctyttl.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyY2x4dG96bnp1c2pnY3R5dHRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MzUwODYsImV4cCI6MjA5NDAxMTA4Nn0.4s7aZbrua2PO8lPm1mS3CFlWKSkUZ__LoLoeJmTVvys';
+
+const headers = {
+  'Content-Type': 'application/json',
+  'apikey': SUPA_KEY,
+  'Authorization': 'Bearer ' + SUPA_KEY
+};
+
+async function supa(method, table, body, query = '') {
+  const h = {
+    'Content-Type': 'application/json',
+    'apikey': SUPA_KEY,
+    'Authorization': 'Bearer ' + SUPA_KEY,
+    'Prefer': 'return=representation'
+  };
+  const res = await fetch(`${SUPA_URL}/rest/v1/${table}${query}`, {
+    method, headers: h,
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(txt);
+  }
+  try {
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('json')) return await res.json();
+  } catch(e) {}
+  return [];
+}
+
+// ── localStorage helpers ──
+function lsGet(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch(e){ return []; } }
+function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+
+function showSync(state, msg) {
+  const bar = document.getElementById('sync-bar');
+  bar.className = state; bar.textContent = msg;
+  if (state === 'saved') setTimeout(() => { bar.style.display = 'none'; bar.className = ''; }, 2000);
+}
+
+// ═══ PIN ══════════════════════════════════════════════
+const CORRECT = '2470';
+let pin = '';
+function updateDots() { for (let i=0;i<4;i++) document.getElementById('d'+i).classList.toggle('filled',i<pin.length); }
+function pinPress(d) {
+  if (pin.length>=4) return;
+  pin+=d; updateDots();
+  if (pin.length===4) setTimeout(()=>{
+    if (pin===CORRECT) { document.getElementById('lock-screen').style.display='none'; document.getElementById('main').style.display='block'; initApp(); }
+    else { document.getElementById('pin-error').classList.add('show'); document.querySelector('.pin-dots').classList.add('shake'); setTimeout(()=>{ document.querySelector('.pin-dots').classList.remove('shake'); document.getElementById('pin-error').classList.remove('show'); },1200); pin=''; updateDots(); }
+  },150);
+}
+function pinDel() { if(pin.length){pin=pin.slice(0,-1);updateDots();} }
+function pinClear() { pin=''; updateDots(); }
+
+// ═══ BENCHMARK ════════════════════════════════════════
+const bState = { pol:{nadav:16.9,team:22.57}, rid:{nadav:1095,team:2111}, cls:{nadav:68,team:79} };
+
+function fmtVal(k,v) { if(k==='rid') return '$'+Math.round(v).toLocaleString(); if(k==='cls') return v+'%'; return v; }
+
+function renderBench(k) {
+  const s=bState[k], pct=Math.round(s.nadav/s.team*100);
+  document.getElementById('b-'+k+'-nadav').textContent=fmtVal(k,s.nadav);
+  document.getElementById('b-'+k+'-team').textContent=fmtVal(k,s.team);
+  document.getElementById('bar-'+k).style.width=Math.min(pct,100)+'%';
+  document.getElementById('pct-'+k).textContent=pct+'% מממוצע המוקד';
+  if(k==='pol') document.getElementById('gap-'+k).textContent='פער: '+(s.team-s.nadav).toFixed(1)+' פוליסות';
+  else if(k==='rid') document.getElementById('gap-'+k).textContent='פער: $'+Math.round(s.team-s.nadav).toLocaleString();
+  else document.getElementById('gap-'+k).textContent='פער: '+(s.team-s.nadav).toFixed(1)+' נק׳';
+}
+
+function toggleEdit(k) { document.getElementById('edit-'+k).classList.toggle('show'); }
+
+async function applyEdit(k) {
+  const nv=parseFloat(document.getElementById('in-'+k+'-nadav').value);
+  const tv=parseFloat(document.getElementById('in-'+k+'-team').value);
+  if(!isNaN(nv)) bState[k].nadav=nv;
+  if(!isNaN(tv)) bState[k].team=tv;
+  renderBench(k);
+  document.getElementById('edit-'+k).classList.remove('show');
+  try {
+    showSync('saving','שומר מדדים...');
+    await supa('PATCH','metrics',{nadav_val:bState[k].nadav,team_val:bState[k].team},`?id=eq.${k}`);
+    showSync('saved','✓ נשמר!');
+  } catch(e) { showSync('error','שגיאה בשמירה'); }
+}
+
+async function loadMetrics() {
+  try {
+    const rows = await supa('GET','metrics','','?select=*');
+    if(rows && rows.length) {
+      rows.forEach(r => { if(bState[r.id]){bState[r.id].nadav=+r.nadav_val;bState[r.id].team=+r.team_val;} });
+      lsSet('metrics', rows);
+    }
+  } catch(e) {
+    const cached = lsGet('metrics');
+    if(cached.length) cached.forEach(r => { if(bState[r.id]){bState[r.id].nadav=+r.nadav_val;bState[r.id].team=+r.team_val;} });
+  }
+  ['pol','rid','cls'].forEach(k=>renderBench(k));
+}
+
+// ═══ LISTENERS ════════════════════════════════════════
+function renderListeners(rows) {
+  const el=document.getElementById('listener-list');
+  if(!rows.length){el.innerHTML='<div class="empty-state">עדיין אין שבועות מוזנים.</div>';return;}
+  el.innerHTML=rows.map((w,i)=>`
+    <div class="entry-item">
+      <div class="entry-head">
+        <div><div class="entry-week">שבוע ${i+1}</div><div class="entry-date">${w.date||''}</div></div>
+        <button class="del-btn" onclick="deleteListener('${w.id}')">מחק</button>
+      </div>
+      <div class="entry-agent">👤 ${w.agent||'—'}</div>
+      <div class="entry-rows">
+        <div class="entry-row"><span>למדתי: </span>${w.learned||'—'}</div>
+        <div class="entry-row"><span>מיישם מחר: </span>${w.action||'—'}</div>
+      </div>
+    </div>`).join('');
+}
+
+async function loadListeners() {
+  try {
+    const rows = await supa('GET','listeners','','?select=*&order=created_at.asc');
+    lsSet('listeners', rows); // cache locally
+    renderListeners(rows);
+  } catch(e) {
+    renderListeners(lsGet('listeners'));
+  }
+}
+
+function toggleForm(id) { document.getElementById(id).classList.toggle('show'); }
+
+async function saveListener() {
+  const body={date:document.getElementById('lf-date').value,agent:document.getElementById('lf-agent').value,learned:document.getElementById('lf-learned').value,action:document.getElementById('lf-action').value};
+  showSync('saving','שומר...');
+  try {
+    await supa('POST','listeners',body);
+  } catch(e) {
+    // fallback to localStorage
+    const rows = lsGet('listeners');
+    body.id = Date.now().toString();
+    body.created_at = new Date().toISOString();
+    rows.push(body);
+    lsSet('listeners', rows);
+  }
+  showSync('saved','✓ נשמר!');
+  toggleForm('listener-form');
+  ['lf-date','lf-agent','lf-learned','lf-action'].forEach(id=>document.getElementById(id).value='');
+  loadListeners();
+}
+
+async function deleteListener(id) {
+  if(!confirm('למחוק?')) return;
+  showSync('saving','מוחק...');
+  try { await supa('DELETE','listeners','',`?id=eq.${id}`); }
+  catch(e) {
+    const rows = lsGet('listeners').filter(r => r.id !== id);
+    lsSet('listeners', rows);
+  }
+  showSync('saved','✓ נמחק');
+  loadListeners();
+}
+
+// ═══ POLICIES ════════════════════════════════════════
+function renderPolicies(rows) {
+  const el=document.getElementById('policy-list');
+  if(!rows.length){el.innerHTML='<div class="empty-state">אין פוליסות במעקב.</div>';return;}
+  el.innerHTML=rows.map(p=>`
+    <div class="policy-item">
+      <div style="flex:1"><div class="policy-num">${p.num||'—'}</div><div class="policy-phone">${p.phone||''} ${p.note?'· '+p.note:''}</div></div>
+      <div class="policy-date-tag">${p.date||''}</div>
+      <button class="del-btn" onclick="deletePolicy('${p.id}')">מחק</button>
+    </div>`).join('');
+}
+
+async function loadPolicies() {
+  try {
+    const rows = await supa('GET','policies','','?select=*&order=created_at.asc');
+    lsSet('policies', rows);
+    renderPolicies(rows);
+  } catch(e) {
+    renderPolicies(lsGet('policies'));
+  }
+}
+
+async function savePolicy() {
+  const body={num:document.getElementById('pf-num').value,phone:document.getElementById('pf-phone').value,note:document.getElementById('pf-note').value,date:new Date().toLocaleDateString('he-IL')};
+  showSync('saving','שומר...');
+  try { await supa('POST','policies',body); }
+  catch(e) {
+    const rows = lsGet('policies');
+    body.id = Date.now().toString();
+    body.created_at = new Date().toISOString();
+    rows.push(body);
+    lsSet('policies', rows);
+  }
+  showSync('saved','✓ נשמר!');
+  toggleForm('policy-form');
+  ['pf-num','pf-phone','pf-note'].forEach(id=>document.getElementById(id).value='');
+  loadPolicies();
+}
+
+async function deletePolicy(id) {
+  if(!confirm('למחוק פוליסה?')) return;
+  showSync('saving','מוחק...');
+  try { await supa('DELETE','policies','',`?id=eq.${id}`); }
+  catch(e) {
+    const rows = lsGet('policies').filter(r => r.id !== id);
+    lsSet('policies', rows);
+  }
+  showSync('saved','✓ נמחק');
+  loadPolicies();
+}
+
+// ═══ CHECKLIST ════════════════════════════════════════
+async function loadChecklist() {
+  let rows = [];
+  try {
+    rows = await supa('GET','checklist','','?select=*');
+    lsSet('checklist', rows);
+  } catch(e) {
+    rows = lsGet('checklist');
+  }
+  rows.forEach(r=>{ const el=document.getElementById('ck-'+r.item_key); if(el){ el.classList.toggle('done', !!r.checked); } });
+}
+
+async function toggleCheck(key) {
+  const el=document.getElementById('ck-'+key);
+  const nowChecked=!el.classList.contains('done');
+  el.classList.toggle('done');
+  // save to localStorage immediately
+  const checks = lsGet('checklist');
+  const idx = checks.findIndex(r=>r.item_key===key);
+  if(idx>=0) checks[idx].checked=nowChecked; else checks.push({item_key:key,checked:nowChecked});
+  lsSet('checklist', checks);
+  // try Supabase upsert
+  try {
+    const h = {
+      'Content-Type': 'application/json',
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + SUPA_KEY,
+      'Prefer': 'resolution=merge-duplicates'
+    };
+    await fetch(`${SUPA_URL}/rest/v1/checklist`, {
+      method: 'POST', headers: h,
+      body: JSON.stringify({item_key:key, checked:nowChecked})
+    });
+  } catch(e) {}
+}
+
+// ═══ INIT ═════════════════════════════════════════════
+async function initApp() {
+  await loadMetrics();
+  await loadListeners();
+  await loadPolicies();
+  await loadChecklist();
+  // auto-refresh every 30s
+  setInterval(()=>{ loadListeners(); loadPolicies(); loadChecklist(); loadMetrics(); }, 30000);
+}
+</script>
+</body>
+</html>
